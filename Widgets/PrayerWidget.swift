@@ -5,8 +5,8 @@ struct PrayerEntry: TimelineEntry {
     let date: Date
 }
 
-/// Computed on the device, so the timeline simply has one entry at each prayer time for the
-/// next two days and asks for more when they run out.
+/// Times are computed on the device. The timeline has an entry every minute until the next
+/// prayer time (so "12 dk" counts down without seconds), then asks for a new one.
 struct PrayerProvider: TimelineProvider {
     func placeholder(in context: Context) -> PrayerEntry {
         PrayerEntry(date: .now)
@@ -18,12 +18,26 @@ struct PrayerProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<PrayerEntry>) -> Void) {
         let now = Date.now
-        let entries = [PrayerEntry(date: now)] + PrayerTimes.upcoming(after: now).map { PrayerEntry(date: $0.date) }
+        guard let next = PrayerTimes.next(after: now) else {
+            completion(Timeline(entries: [PrayerEntry(date: now)], policy: .after(now.addingTimeInterval(3600))))
+            return
+        }
+        // Prayer times fall on whole minutes, so counting back from the next one in steps of
+        // a minute lands every entry on a minute change.
+        var entries = [PrayerEntry(date: now)]
+        var t = next.date
+        var minuteMarks: [Date] = []
+        while t > now, minuteMarks.count < 720 {
+            minuteMarks.append(t)
+            t = t.addingTimeInterval(-60)
+        }
+        entries += minuteMarks.reversed().map { PrayerEntry(date: $0) }
         completion(Timeline(entries: entries, policy: .atEnd))
     }
 }
 
-/// Istanbul prayer times on the Lock Screen and Home Screen: the next time and how long until it.
+/// Istanbul prayer times on the Lock Screen and Home Screen: when the next time comes in and
+/// how long until it.
 struct PrayerWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "PrayerTimes", provider: PrayerProvider()) { entry in
@@ -38,94 +52,147 @@ struct PrayerWidget: Widget {
 
 private struct PrayerWidgetView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
     let now: Date
 
     var body: some View {
-        let upcoming = PrayerTimes.upcoming(after: now)
-        if let next = upcoming.first {
-            switch family {
-            case .accessoryInline:
-                Label("\(next.name) \(StartTime.clock(next.date))", systemImage: next.symbol)
-            case .accessoryCircular:
-                circular(next)
-            case .accessoryRectangular:
-                rectangular(next, then: upcoming.dropFirst().first)
-            default:
-                small(next)
+        if let next = PrayerTimes.next(after: now) {
+            let minutes = PrayerTimes.minutesLeft(until: next.date, from: now)
+            let left = PrayerTimes.remaining(until: next.date, from: now)
+            Group {
+                switch family {
+                case .accessoryInline:
+                    Label("\(next.name) \(StartTime.clock(next.date)) · \(left)", systemImage: next.symbol)
+                case .accessoryCircular:
+                    circular(next, minutes: minutes)
+                case .accessoryRectangular:
+                    rectangular(next, minutes: minutes, left: left)
+                default:
+                    small(next, minutes: minutes, left: left)
+                }
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(next.name) \(StartTime.clock(next.date)), \(left) kaldı")
         } else {
             Text("Vakitler hesaplanamadı")
                 .font(.caption)
         }
     }
 
-    private func circular(_ next: PrayerTimes.Prayer) -> some View {
-        ZStack {
-            AccessoryWidgetBackground()
-            VStack(spacing: 0) {
-                Image(systemName: next.symbol)
-                    .font(.caption)
-                Text(StartTime.clock(next.date))
-                    .font(.system(.callout, design: .rounded).weight(.semibold))
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.6)
-                Text(next.name)
-                    .font(.system(size: 9, weight: .medium, design: .rounded))
-                    .minimumScaleFactor(0.7)
-            }
-            .padding(2)
-        }
-        .widgetAccentable()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Sıradaki vakit \(next.name), \(StartTime.clock(next.date))")
-    }
+    // MARK: Lock Screen
 
-    private func rectangular(_ next: PrayerTimes.Prayer, then: PrayerTimes.Prayer?) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
+    /// Two lines: when it comes in, and how long until it, big.
+    private func rectangular(_ next: PrayerTimes.Prayer, minutes: Int, left: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
                 Image(systemName: next.symbol)
                 Text("\(next.name) \(StartTime.clock(next.date))")
-                    .fontWeight(.semibold)
             }
-            .font(.system(.headline, design: .rounded))
-            .widgetAccentable()
-            Text(timerInterval: now...next.date, countsDown: true)
-                .font(.system(.title3, design: .rounded).weight(.medium))
-                .monospacedDigit()
-            if let then {
-                Text("Sonra \(then.name) \(StartTime.clock(then.date))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+            .font(.system(.headline, design: .rounded).weight(.semibold))
+            remaining(left, minutes: minutes)
+                .font(.system(.title2, design: .rounded).weight(.bold))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
     }
 
-    private func small(_ next: PrayerTimes.Prayer) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text("İstanbul")
-                .font(.caption.weight(.semibold))
+    /// The remaining time. In colour it turns yellow under 15 minutes and red under 10; on the
+    /// Lock Screen, where widgets show no colour, it sits in a soft capsule under 15 minutes
+    /// and a solid one, with the text cut out, under 10.
+    @ViewBuilder
+    private func remaining(_ left: String, minutes: Int) -> some View {
+        let urgency = PrayerTimes.Urgency(minutesLeft: minutes)
+        let text = Text(left)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+        if renderingMode == .fullColor {
+            text.foregroundStyle(urgency.tint ?? Color.primary)
+        } else {
+            switch urgency {
+            case .calm:
+                text.widgetAccentable()
+            case .soon:
+                text
+                    .padding(.horizontal, 6)
+                    .background(AccessoryWidgetBackground().clipShape(Capsule()))
+                    .widgetAccentable()
+            case .imminent:
+                text
+                    .padding(.horizontal, 6)
+                    .foregroundStyle(.black)
+                    .blendMode(.destinationOut)
+                    .background(Capsule().fill(.white))
+                    .compositingGroup()
+                    .widgetAccentable()
+            }
+        }
+    }
+
+    /// An open ring that fills from the last prayer time to the next; the time in the middle
+    /// (the minutes left once under an hour), the name in the gap.
+    private func circular(_ next: PrayerTimes.Prayer, minutes: Int) -> some View {
+        let start = PrayerTimes.previous(before: now)?.date ?? next.date.addingTimeInterval(-3600)
+        let span = max(60, next.date.timeIntervalSince(start))
+        let progress = min(1, max(0, now.timeIntervalSince(start) / span))
+        return Gauge(value: progress) {
+            Text(next.name)
+        } currentValueLabel: {
+            Text(minutes < 60 ? "\(minutes) dk" : StartTime.clock(next.date))
+                .monospacedDigit()
+        }
+        .gaugeStyle(.accessoryCircular)
+        .widgetAccentable()
+    }
+
+    // MARK: Home Screen
+
+    private func small(_ next: PrayerTimes.Prayer, minutes: Int, left: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Label(next.name, systemImage: next.symbol)
+                .font(.system(.subheadline, design: .rounded).weight(.semibold))
                 .foregroundStyle(.secondary)
-            ForEach(PrayerTimes.day(next.date)) { prayer in
-                let isNext = prayer.id == next.id
-                HStack(spacing: 6) {
-                    Image(systemName: prayer.symbol)
-                        .frame(width: 16)
-                    Text(prayer.name)
-                    Spacer(minLength: 4)
-                    Text(StartTime.clock(prayer.date))
-                        .monospacedDigit()
+            Text(StartTime.clock(next.date))
+                .font(.system(size: 34, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .minimumScaleFactor(0.7)
+            remaining(left, minutes: minutes)
+                .font(.system(.headline, design: .rounded).weight(.semibold))
+            Spacer(minLength: 6)
+            // The whole day, small: three rows of two.
+            let day = PrayerTimes.day(next.date)
+            if day.count == 6 {
+                Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 2) {
+                    ForEach(0..<3, id: \.self) { row in
+                        GridRow {
+                            dayCell(day[row * 2], isNext: day[row * 2].id == next.id)
+                            dayCell(day[row * 2 + 1], isNext: day[row * 2 + 1].id == next.id)
+                        }
+                    }
                 }
-                .font(.system(.caption, design: .rounded).weight(isNext ? .bold : .regular))
-                .foregroundStyle(isNext ? Color.primary : Color.secondary)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
+
+    private func dayCell(_ prayer: PrayerTimes.Prayer, isNext: Bool) -> some View {
+        HStack(spacing: 3) {
+            Text(prayer.name)
+            Text(StartTime.clock(prayer.date))
+                .monospacedDigit()
+        }
+        .font(.system(size: 10, weight: isNext ? .bold : .regular, design: .rounded))
+        .foregroundStyle(isNext ? Color.primary : Color.secondary)
+        .lineLimit(1)
+    }
 }
 
 #Preview("Kilit ekranı", as: .accessoryRectangular) {
+    PrayerWidget()
+} timeline: {
+    PrayerEntry(date: .now)
+}
+
+#Preview("Yuvarlak", as: .accessoryCircular) {
     PrayerWidget()
 } timeline: {
     PrayerEntry(date: .now)

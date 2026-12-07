@@ -197,6 +197,9 @@ private struct MacNowColumn: View {
                     MacIdleCard(selection: $selection)
                 }
             }
+            Section("Ezan vakitleri · İstanbul") {
+                MacPrayerTimes()
+            }
             if !store.parkedTasks.isEmpty {
                 Section("Kaldığın yerler") {
                     ForEach(store.parkedTasks) { task in
