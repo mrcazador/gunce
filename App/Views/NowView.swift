@@ -134,6 +134,7 @@ private struct TodaySection: View {
             .filter { $0.isDueThisRound() || $0.isDoneThisRound() }
             .sorted { ($0.isDoneThisRound() ? 1 : 0, $0.title) < ($1.isDoneThisRound() ? 1 : 0, $1.title) }
         Section {
+            PrayerTimesRow()
             // Daily work first: one tap closes today's round and plants something in the city.
             ForEach(chores) { task in
                 ChoreRow(task: task)
@@ -241,6 +242,46 @@ private struct TodaySection: View {
             ))
         }
         return items.sorted { $0.time < $1.time }
+    }
+}
+
+/// Istanbul prayer times in Bugün: the next one and how long until it; open for the whole day.
+private struct PrayerTimesRow: View {
+    @State private var expanded = false
+
+    var body: some View {
+        TimelineView(.everyMinute) { context in
+            let now = context.date
+            if let next = PrayerTimes.next(after: now) {
+                DisclosureGroup(isExpanded: $expanded) {
+                    ForEach(PrayerTimes.day(next.date)) { prayer in
+                        HStack {
+                            Label(prayer.name, systemImage: prayer.symbol)
+                            Spacer()
+                            Text(StartTime.clock(prayer.date))
+                                .monospacedDigit()
+                        }
+                        .font(.subheadline.weight(prayer.id == next.id ? .semibold : .regular))
+                        .foregroundStyle(prayer.id == next.id ? Color.primary : Color.secondary)
+                        .accessibilityElement(children: .combine)
+                    }
+                } label: {
+                    Label {
+                        HStack {
+                            Text("\(next.name) \(StartTime.clock(next.date))")
+                            Spacer(minLength: 4)
+                            Text(PrayerTimes.remaining(until: next.date, from: now))
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        }
+                    } icon: {
+                        Image(systemName: next.symbol)
+                    }
+                    .accessibilityLabel("Sıradaki vakit \(next.name), \(StartTime.clock(next.date)), \(PrayerTimes.remaining(until: next.date, from: now)) kaldı")
+                }
+            }
+        }
     }
 }
 
