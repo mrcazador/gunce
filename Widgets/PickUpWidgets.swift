@@ -5,6 +5,7 @@ import WidgetKit
 struct PickUpWidgets: WidgetBundle {
     var body: some Widget {
         ActiveTaskWidget()
+        PrayerWidget()
         ActiveTaskLiveActivity()
     }
 }

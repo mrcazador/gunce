@@ -59,6 +59,9 @@ and fix it.
     set or changed any time under "Büyüklük" in the task's menu (iPhone and Mac); area is
     guessed from earlier tasks' titles when not picked.
   - With nothing in hand, Şimdi shows the last paused task and its note, big.
+- **Ezan vakitleri** (Istanbul): computed on the device (`Shared/PrayerTimes.swift`, Diyanet's
+  method: 18°/17°, temkin −7/+5/+4/+7 min; matches Diyanet's table to the minute). Shown as the
+  first row of Bugün on Şimdi and in the "Ezan vakitleri" widget (Lock Screen and Home Screen).
 - Reminders are app notifications (Said no longer uses Apple Reminders). Calendar sync is both
   ways: timed tasks go to a dedicated "PickUp" calendar, and calendar events appear in "Bugün"
   (under Şimdi, with the full day and week behind "Haftayı gör").
