@@ -48,6 +48,11 @@ enum PrayerTimes {
             .filter { $0.date > now }
     }
 
+    /// The last prayer time at or before `now`.
+    static func previous(before now: Date) -> Prayer? {
+        (day(now.addingTimeInterval(-86_400)) + day(now)).last { $0.date <= now }
+    }
+
     /// The next prayer time after `now`.
     static func next(after now: Date) -> Prayer? {
         upcoming(after: now).first
@@ -120,7 +125,7 @@ enum PrayerTimes {
 
     /// "1 sa 12 dk" or "12 dk" until `date`.
     static func remaining(until date: Date, from now: Date) -> String {
-        let minutes = max(0, Int((date.timeIntervalSince(now) / 60).rounded(.up)))
+        let minutes = minutesLeft(until: date, from: now)
         return minutes >= 60 ? "\(minutes / 60) sa \(minutes % 60) dk" : "\(minutes) dk"
     }
 }

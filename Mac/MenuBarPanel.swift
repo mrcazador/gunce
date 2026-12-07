@@ -37,6 +37,8 @@ struct MenuBarPanel: View {
                     Task { await store.macPark(request, note: note, reason: reason, remindAt: remindAt) }
                 }
             } else {
+                MacPrayerTimes(compact: true)
+                    .font(.callout)
                 activeSection
                 parkedSection
                 MacCaptureField()

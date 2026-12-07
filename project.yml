@@ -130,6 +130,8 @@ targets:
           - "LockScreenSync.swift"
       - path: Shared/LockScreen.swift
       - path: Shared/StartTime.swift
+      - path: Shared/PrayerTimes.swift
+      - path: Shared/PrayerViews.swift
       - path: App/Theme
     settings:
       base:

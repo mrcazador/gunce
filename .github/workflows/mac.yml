@@ -11,6 +11,8 @@ on:
       - "App/Theme/**"
       - "Shared/LockScreen.swift"
       - "Shared/StartTime.swift"
+      - "Shared/PrayerTimes.swift"
+      - "Shared/PrayerViews.swift"
       - "project.yml"
       - "ci/**"
       - ".github/workflows/mac.yml"
