@@ -66,9 +66,9 @@ private struct PrayerWidgetView: View {
                 case .accessoryCircular:
                     circular(next, minutes: minutes)
                 case .accessoryRectangular:
-                    rectangular(next, minutes: minutes, left: left)
+                    rectangular(next, minutes: minutes)
                 default:
-                    small(next, minutes: minutes, left: left)
+                    small(next, minutes: minutes)
                 }
             }
             .accessibilityElement(children: .ignore)
@@ -82,14 +82,14 @@ private struct PrayerWidgetView: View {
     // MARK: Lock Screen
 
     /// Two lines: when it comes in, and how long until it, big.
-    private func rectangular(_ next: PrayerTimes.Prayer, minutes: Int, left: String) -> some View {
+    private func rectangular(_ next: PrayerTimes.Prayer, minutes: Int) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
                 Image(systemName: next.symbol)
                 Text("\(next.name) \(StartTime.clock(next.date))")
             }
             .font(.system(.headline, design: .rounded).weight(.semibold))
-            remaining(left, minutes: minutes)
+            remaining(next, minutes: minutes, unitFont: .system(.subheadline, design: .rounded).weight(.semibold))
                 .font(.system(.title2, design: .rounded).weight(.bold))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -99,9 +99,9 @@ private struct PrayerWidgetView: View {
     /// Lock Screen, where widgets show no colour, it sits in a soft capsule under 15 minutes
     /// and a solid one, with the text cut out, under 10.
     @ViewBuilder
-    private func remaining(_ left: String, minutes: Int) -> some View {
+    private func remaining(_ next: PrayerTimes.Prayer, minutes: Int, unitFont: Font) -> some View {
         let urgency = PrayerTimes.Urgency(minutesLeft: minutes)
-        let text = Text(left)
+        let text = PrayerTimes.remainingText(until: next.date, from: now, unitFont: unitFont)
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.7)
@@ -146,7 +146,7 @@ private struct PrayerWidgetView: View {
 
     // MARK: Home Screen
 
-    private func small(_ next: PrayerTimes.Prayer, minutes: Int, left: String) -> some View {
+    private func small(_ next: PrayerTimes.Prayer, minutes: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Label(next.name, systemImage: next.symbol)
                 .font(.system(.subheadline, design: .rounded).weight(.semibold))
@@ -155,13 +155,13 @@ private struct PrayerWidgetView: View {
                 .font(.system(size: 34, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .minimumScaleFactor(0.7)
-            remaining(left, minutes: minutes)
-                .font(.system(.headline, design: .rounded).weight(.semibold))
+            remaining(next, minutes: minutes, unitFont: .system(.caption, design: .rounded).weight(.semibold))
+                .font(.system(.title3, design: .rounded).weight(.semibold))
             Spacer(minLength: 6)
             // The whole day, small: three rows of two.
             let day = PrayerTimes.day(next.date)
             if day.count == 6 {
-                Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 2) {
+                Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 2) {
                     ForEach(0..<3, id: \.self) { row in
                         GridRow {
                             dayCell(day[row * 2], isNext: day[row * 2].id == next.id)
@@ -176,13 +176,15 @@ private struct PrayerWidgetView: View {
 
     private func dayCell(_ prayer: PrayerTimes.Prayer, isNext: Bool) -> some View {
         HStack(spacing: 3) {
-            Text(prayer.name)
+            Text(prayer.shortName)
             Text(StartTime.clock(prayer.date))
                 .monospacedDigit()
+                .fixedSize()
         }
-        .font(.system(size: 10, weight: isNext ? .bold : .regular, design: .rounded))
+        .font(.system(size: 11, weight: isNext ? .bold : .regular, design: .rounded))
         .foregroundStyle(isNext ? Color.primary : Color.secondary)
         .lineLimit(1)
+        .minimumScaleFactor(0.8)
     }
 }
 

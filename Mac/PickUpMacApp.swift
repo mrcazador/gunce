@@ -6,6 +6,7 @@ import UserNotifications
 struct PickUpMacApp: App {
     @NSApplicationDelegateAdaptor(MacAppDelegate.self) private var appDelegate
     @State private var store = AppStore()
+    @State private var clock = MinuteClock()
 
     var body: some Scene {
         Window("PickUp", id: "main") {
@@ -27,6 +28,14 @@ struct PickUpMacApp: App {
                 .onAppear { appDelegate.attach(store) }
         } label: {
             MenuBarLabel(store: store)
+        }
+        .menuBarExtraStyle(.window)
+
+        // The next prayer time on its own in the menu bar, with the minutes left in the last 45.
+        MenuBarExtra {
+            MacPrayerMenu()
+        } label: {
+            PrayerMenuBarLabel(clock: clock)
         }
         .menuBarExtraStyle(.window)
 

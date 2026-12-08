@@ -270,7 +270,7 @@ private struct PrayerTimesRow: View {
                         HStack {
                             Text("\(next.name) \(StartTime.clock(next.date))")
                             Spacer(minLength: 4)
-                            PrayerRemainingText(next: next.date, now: now)
+                            PrayerRemainingText(next: next.date, now: now, unitFont: .caption2)
                                 .font(.subheadline.weight(.medium))
                         }
                     } icon: {
