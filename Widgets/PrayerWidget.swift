@@ -137,8 +137,21 @@ private struct PrayerWidgetView: View {
         return Gauge(value: progress) {
             Text(next.name)
         } currentValueLabel: {
-            Text(minutes < 60 ? "\(minutes) dk" : StartTime.clock(next.date))
-                .monospacedDigit()
+            // Sized to sit inside the ring with room around it: the number, "dk" small beneath.
+            if minutes < 60 {
+                VStack(spacing: -3) {
+                    Text(verbatim: String(minutes))
+                        .font(.system(size: 17, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                    Text("dk")
+                        .font(.system(size: 9, weight: .medium, design: .rounded))
+                }
+            } else {
+                Text(StartTime.clock(next.date))
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .minimumScaleFactor(0.7)
+            }
         }
         .gaugeStyle(.accessoryCircular)
         .widgetAccentable()
