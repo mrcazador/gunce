@@ -213,17 +213,14 @@ struct MenuBarPanel: View {
 struct MenuBarLabel: View {
     let store: AppStore
 
+    /// Just the icon: filled while a task is in hand. The menu bar keeps room for the prayer time.
     var body: some View {
         if let task = store.activeTask {
-            Label(Self.short(task.title), systemImage: "bookmark.fill")
-                .labelStyle(.titleAndIcon)
+            Image(systemName: "bookmark.fill")
+                .accessibilityLabel("PickUp: \(task.title)")
         } else {
             Image(systemName: "bookmark")
                 .accessibilityLabel("PickUp")
         }
-    }
-
-    private static func short(_ title: String) -> String {
-        title.count > 22 ? String(title.prefix(21)) + "…" : title
     }
 }
