@@ -8,6 +8,8 @@ import Foundation
 enum PrayerTimes {
     struct Prayer: Identifiable, Hashable {
         let name: String
+        /// Three letters, for the day's table on the small widget.
+        let shortName: String
         let symbol: String
         let date: Date
         var id: Date { date }
@@ -19,6 +21,7 @@ enum PrayerTimes {
     static let timeZone = TimeZone(identifier: "Europe/Istanbul") ?? TimeZone(secondsFromGMT: 3 * 3600)!
 
     private static let names = ["İmsak", "Güneş", "Öğle", "İkindi", "Akşam", "Yatsı"]
+    private static let shortNames = ["İms", "Gün", "Öğl", "İki", "Akş", "Yat"]
     private static let symbols = ["moon.stars", "sunrise", "sun.max", "sun.min", "sunset", "moon"]
     /// Diyanet's temkin, in minutes, for İmsak, Güneş, Öğle, İkindi, Akşam, Yatsı.
     private static let adjustments: [Double] = [0, -7, 5, 4, 7, 0]
@@ -35,6 +38,7 @@ enum PrayerTimes {
         return compute(year: year, month: month, day: dayOfMonth, offset: offset).enumerated().map { index, minutes in
             Prayer(
                 name: names[index],
+                shortName: shortNames[index],
                 symbol: symbols[index],
                 date: midnight.addingTimeInterval((minutes + 0.5).rounded(.down) * 60)
             )
