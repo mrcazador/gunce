@@ -46,7 +46,11 @@ struct PrayerWidget: Widget {
         }
         .configurationDisplayName("Ezan vakitleri")
         .description("İstanbul için sıradaki vakit ve kalan süre.")
+        #if os(watchOS)
+        .supportedFamilies([.accessoryRectangular, .accessoryCircular, .accessoryInline])
+        #else
         .supportedFamilies([.accessoryRectangular, .accessoryCircular, .accessoryInline, .systemSmall])
+        #endif
     }
 }
 
@@ -213,8 +217,10 @@ private struct PrayerWidgetView: View {
     PrayerEntry(date: .now)
 }
 
+#if !os(watchOS)
 #Preview("Küçük", as: .systemSmall) {
     PrayerWidget()
 } timeline: {
     PrayerEntry(date: .now)
 }
+#endif

@@ -102,7 +102,13 @@ def create(out: str) -> None:
         profile_type, extension = "MAC_APP_STORE", "provisionprofile"
     else:
         # The app and its widget extension each need their own App Store profile.
-        bundles = [(app_id, "IOS"), (f"{app_id}.widgets", "IOS")]
+        bundles = [
+            (app_id, "IOS"),
+            (f"{app_id}.widgets", "IOS"),
+            # Apple Watch app and its complications; App Store Connect lists watchOS under IOS.
+            (f"{app_id}.watchkitapp", "IOS"),
+            (f"{app_id}.watchkitapp.widgets", "IOS"),
+        ]
         profile_type, extension = "IOS_APP_STORE", "mobileprovision"
 
     state["profiles"] = {}
@@ -111,7 +117,7 @@ def create(out: str) -> None:
             "data": {
                 "type": "profiles",
                 "attributes": {
-                    "name": f"Gunce CI {os.environ.get('GITHUB_RUN_ID', int(time.time()))} {bundle_id.rsplit('.', 1)[-1]}",
+                    "name": f"Gunce CI {os.environ.get('GITHUB_RUN_ID', int(time.time()))} {bundle_id[len(app_id):].strip('.').replace('.', '-') or 'app'}",
                     "profileType": profile_type,
                 },
                 "relationships": {

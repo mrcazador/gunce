@@ -57,6 +57,8 @@ App/Gunce.entitlements
 Widgets/Info.plist
 Widgets/PickUpWidgets.entitlements
 Mac/Info.plist
+Watch/App/Info.plist
+Watch/Widgets/Info.plist
 Mac/PickUpMac.entitlements
 
 # --- Python ---
