@@ -4,6 +4,7 @@ options:
   bundleIdPrefix: com.example
   deploymentTarget:
     iOS: "26.0"
+    watchOS: "26.0"
   createIntermediateGroups: true
   developmentLanguage: tr
 
@@ -32,6 +33,7 @@ targets:
       - path: Shared
     dependencies:
       - target: PickUpWidgets
+      - target: PickUpWatch
     settings:
       base:
         PRODUCT_NAME: Gunce
@@ -110,6 +112,64 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: tr
         PickUpKeychainGroup: $(AppIdentifierPrefix)$(GUNCE_BUNDLE_ID).shared
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+
+  # Apple Watch: prayer times on the watch and as watch face complications. Embedded in the
+  # iPhone app; installs on the paired watch with it.
+  PickUpWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: Watch/App
+        excludes:
+          - "Info.plist"
+      - path: Shared/PrayerTimes.swift
+      - path: Shared/PrayerViews.swift
+      - path: Shared/StartTime.swift
+    dependencies:
+      - target: PickUpWatchWidgets
+    settings:
+      base:
+        PRODUCT_NAME: PickUp
+        PRODUCT_BUNDLE_IDENTIFIER: $(GUNCE_BUNDLE_ID).watchkitapp
+        PROVISIONING_PROFILE_SPECIFIER: $(GUNCE_WATCH_PROFILE)
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SKIP_INSTALL: YES
+    info:
+      path: Watch/App/Info.plist
+      properties:
+        CFBundleDisplayName: PickUp
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: tr
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: $(GUNCE_BUNDLE_ID)
+
+  PickUpWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: Watch/Widgets
+        excludes:
+          - "Info.plist"
+      - path: Widgets/PrayerWidget.swift
+      - path: Shared/PrayerTimes.swift
+      - path: Shared/PrayerViews.swift
+      - path: Shared/StartTime.swift
+    settings:
+      base:
+        PRODUCT_NAME: PickUpWatchWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: $(GUNCE_BUNDLE_ID).watchkitapp.widgets
+        PROVISIONING_PROFILE_SPECIFIER: $(GUNCE_WATCH_WIDGETS_PROFILE)
+        SKIP_INSTALL: YES
+    info:
+      path: Watch/Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: PickUp
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: tr
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
 

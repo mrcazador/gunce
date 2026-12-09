@@ -46,7 +46,11 @@ struct PrayerWidget: Widget {
         }
         .configurationDisplayName("Ezan vakitleri")
         .description("İstanbul için sıradaki vakit ve kalan süre.")
+        #if os(watchOS)
+        .supportedFamilies([.accessoryRectangular, .accessoryCircular, .accessoryInline, .accessoryCorner])
+        #else
         .supportedFamilies([.accessoryRectangular, .accessoryCircular, .accessoryInline, .systemSmall])
+        #endif
     }
 }
 
@@ -67,6 +71,10 @@ private struct PrayerWidgetView: View {
                     circular(next, minutes: minutes)
                 case .accessoryRectangular:
                     rectangular(next, minutes: minutes)
+                #if os(watchOS)
+                case .accessoryCorner:
+                    corner(next, minutes: minutes)
+                #endif
                 default:
                     small(next, minutes: minutes)
                 }
@@ -157,6 +165,33 @@ private struct PrayerWidgetView: View {
         .widgetAccentable()
     }
 
+    #if os(watchOS)
+    /// A watch face corner: the icon (the minutes left, once under an hour) in the corner, and
+    /// the name and time along the curve.
+    private func corner(_ next: PrayerTimes.Prayer, minutes: Int) -> some View {
+        let urgency = PrayerTimes.Urgency(minutesLeft: minutes)
+        return Group {
+            if minutes < 60 {
+                VStack(spacing: -3) {
+                    Text(verbatim: String(minutes))
+                        .font(.system(size: 17, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                    Text("dk")
+                        .font(.system(size: 8, weight: .medium, design: .rounded))
+                }
+                .foregroundStyle(urgency.tint ?? Color.primary)
+            } else {
+                Image(systemName: next.symbol)
+                    .font(.system(size: 20, weight: .medium))
+            }
+        }
+        .widgetAccentable()
+        .widgetLabel {
+            Text("\(next.name) \(StartTime.clock(next.date))")
+        }
+    }
+    #endif
+
     // MARK: Home Screen
 
     private func small(_ next: PrayerTimes.Prayer, minutes: Int) -> some View {
@@ -213,8 +248,10 @@ private struct PrayerWidgetView: View {
     PrayerEntry(date: .now)
 }
 
+#if !os(watchOS)
 #Preview("Küçük", as: .systemSmall) {
     PrayerWidget()
 } timeline: {
     PrayerEntry(date: .now)
 }
+#endif

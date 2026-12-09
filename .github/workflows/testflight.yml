@@ -8,6 +8,7 @@ on:
       - "App/**"
       - "Widgets/**"
       - "Shared/**"
+      - "Watch/**"
       - "UITests/**"
       - "project.yml"
       - "ci/**"
@@ -170,6 +171,8 @@ jobs:
           app = sys.argv[2]
           print(f"APP_PROFILE={profiles[app]['name']}")
           print(f"WIDGETS_PROFILE={profiles[app + '.widgets']['name']}")
+          print(f"WATCH_PROFILE={profiles[app + '.watchkitapp']['name']}")
+          print(f"WATCH_WIDGETS_PROFILE={profiles[app + '.watchkitapp.widgets']['name']}")
           PY
 
       - name: Archive
@@ -185,6 +188,8 @@ jobs:
             CODE_SIGN_IDENTITY="Apple Distribution" \
             GUNCE_APP_PROFILE="$APP_PROFILE" \
             GUNCE_WIDGETS_PROFILE="$WIDGETS_PROFILE" \
+            GUNCE_WATCH_PROFILE="$WATCH_PROFILE" \
+            GUNCE_WATCH_WIDGETS_PROFILE="$WATCH_WIDGETS_PROFILE" \
             DEVELOPMENT_TEAM="$TEAM_ID" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|warning: .*deprecated|ARCHIVE (SUCCEEDED|FAILED)" || true
