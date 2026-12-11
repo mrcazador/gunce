@@ -6,24 +6,13 @@ import SwiftUI
 struct MenuBarPanel: View {
     @Environment(AppStore.self) private var store
     @Environment(\.openWindow) private var openWindow
-    /// A park or a switch waiting for its "nerede kaldın?" note, shown inline.
+    /// A break waiting for its "nerede kaldın?" note, shown inline.
     @State private var pending: ParkRequest?
-    /// A break waiting for a free slot under the paused-work limit.
-    @State private var limited: ParkRequest?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if !store.isSignedIn {
                 signedOut
-            } else if let request = limited {
-                MacLimitView {
-                    withAnimation(.snappy) { limited = nil }
-                } onFreed: {
-                    withAnimation(.snappy) {
-                        limited = nil
-                        pending = request
-                    }
-                }
             } else if let pending {
                 MacParkForm(
                     taskTitle: pending.task.title,
@@ -106,14 +95,7 @@ struct MenuBarPanel: View {
                 }
                 HStack(spacing: 10) {
                     MacChunkyButton(title: "Ara ver", symbol: "pause.fill", prominent: true, fill: true) {
-                        withAnimation(.snappy) {
-                            let request = ParkRequest(task: task, next: nil)
-                            if store.parkedTasks.count >= AppStore.pausedLimit {
-                                limited = request
-                            } else {
-                                pending = request
-                            }
-                        }
+                        withAnimation(.snappy) { pending = ParkRequest(task: task, next: nil) }
                     }
                     MacChunkyButton(title: "Bitti", symbol: "checkmark", fill: true) {
                         Task { await store.complete(task) }
@@ -199,13 +181,9 @@ struct MenuBarPanel: View {
 
     // MARK: - Actions
 
-    /// Resuming while another task is active asks where you left off on that one first.
+    /// Resuming switches at once; the task in hand goes on hold with its next step as the note.
     private func resume(_ task: TaskItem) {
-        if let current = store.activeTask, current.id != task.id {
-            withAnimation(.snappy) { pending = ParkRequest(task: current, next: task) }
-        } else {
-            Task { await store.start(task, previousNote: nil, previousReason: nil) }
-        }
+        store.requestStart(task)
     }
 }
 

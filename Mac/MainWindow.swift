@@ -83,22 +83,6 @@ struct MacMainView: View {
             .background(Color.themeBackground)
             .fontDesign(.rounded)
         }
-        .sheet(item: $store.limitRequest) { request in
-            MacLimitView {
-                store.limitRequest = nil
-            } onFreed: {
-                store.limitRequest = nil
-                // Let this sheet close before the park sheet opens.
-                Task {
-                    try? await Task.sleep(for: .milliseconds(400))
-                    store.continueAfterLimit(request)
-                }
-            }
-            .padding(20)
-            .frame(width: 460)
-            .background(Color.themeBackground)
-            .fontDesign(.rounded)
-        }
         .alert(
             "Olmadı",
             isPresented: Binding(

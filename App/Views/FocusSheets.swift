@@ -1,51 +1,5 @@
 import SwiftUI
 
-/// Shown when the paused-work limit is reached. A new break waits until one paused task is
-/// finished or let go; then the break (or switch) goes ahead by itself.
-struct LimitSheet: View {
-    @Environment(AppStore.self) private var store
-    @Environment(\.dismiss) private var dismiss
-    let request: LimitRequest
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    ForEach(store.parkedTasks) { task in
-                        PausedChoiceRow(task: task, primary: .finish)
-                    }
-                } header: {
-                    Text("\(AppStore.pausedLimit) yarım işin var")
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(.primary)
-                        .textCase(nil)
-                } footer: {
-                    Text("Yeni bir işe ara vermeden önce birini bitir ya da bırak. Bıraktığın iş arşivde kalır.")
-                }
-            }
-            .themedBackground()
-            .navigationTitle("Önce birini kapat")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Vazgeç") { dismiss() }
-                }
-            }
-            // A slot is free: carry on with what was asked for.
-            .onChange(of: store.parkedTasks.count) { _, count in
-                if count < AppStore.pausedLimit {
-                    dismiss()
-                    Task {
-                        try? await Task.sleep(for: .milliseconds(400))
-                        store.continueAfterLimit(request)
-                    }
-                }
-            }
-        }
-        .presentationDetents([.medium, .large])
-    }
-}
-
 /// The daily two-minute tidy-up: paused tasks one by one, longest waiting first, each with
 /// three honest choices. Nothing is decided for you; skipping is fine.
 struct ReviewSheet: View {
@@ -153,39 +107,5 @@ struct ReviewSheet: View {
         let calendar = Calendar.current
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: .now) ?? .now
         return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: tomorrow) ?? tomorrow
-    }
-}
-
-/// A paused task with the two ways to close it: finish it or let it go.
-private struct PausedChoiceRow: View {
-    @Environment(AppStore.self) private var store
-    enum Primary { case finish }
-    let task: TaskItem
-    let primary: Primary
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(task.title)
-                .font(.headline)
-            if let note = task.parkNote, !note.isEmpty {
-                ParkNoteText(note: note)
-                    .lineLimit(2)
-            }
-            HStack(spacing: 10) {
-                Button("Bitti", systemImage: "checkmark") {
-                    Task { await store.complete(task) }
-                }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                Button("Bırak", systemImage: "xmark") {
-                    Task { await store.letGo(task) }
-                }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .tint(.secondary)
-            }
-            .frame(minHeight: 44)
-        }
-        .padding(.vertical, 4)
     }
 }
