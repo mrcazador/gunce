@@ -20,7 +20,7 @@ struct LimitSheet: View {
                         .foregroundStyle(.primary)
                         .textCase(nil)
                 } footer: {
-                    Text("Yeni bir işe ara vermeden önce birini bitir ya da bırak. Bıraktığın iş Görevler'de arşivde kalır.")
+                    Text("Yeni bir işe ara vermeden önce birini bitir ya da bırak. Bıraktığın iş arşivde kalır.")
                 }
             }
             .themedBackground()

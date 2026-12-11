@@ -1,46 +1,5 @@
 import SwiftUI
 
-/// The floating "Aklına geleni yaz…" bar above the tab bar. Tapping it opens the capture
-/// sheet, which sits above the keyboard so you always see what you type.
-struct CaptureBar: View {
-    @Environment(AppStore.self) private var store
-
-    var body: some View {
-        HStack(spacing: 4) {
-            Button {
-                store.captureRequest = CaptureRequest()
-            } label: {
-                HStack(spacing: 10) {
-                    Text("Aklına geleni yaz…")
-                        .foregroundStyle(.secondary)
-                    Spacer(minLength: 0)
-                    Image(systemName: "plus.circle.fill")
-                        .font(.title2)
-                        .foregroundStyle(.primary)
-                }
-                .padding(.leading, 16)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Yeni görev ekle")
-            // Say it instead: tasks, steps, notes and reminders from one spoken note.
-            Button {
-                store.voiceRequest = VoiceRequest()
-            } label: {
-                Image(systemName: "mic.fill")
-                    .font(.title3)
-                    .foregroundStyle(Color.themeBrick)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(.trailing, 8)
-            .accessibilityLabel("Sesli not")
-        }
-    }
-}
-
 /// Quick capture: a title, an optional area and date. Return adds and keeps the sheet open
 /// for the next thought; "Bitti" closes it.
 struct CaptureSheet: View {

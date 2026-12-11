@@ -20,7 +20,7 @@ struct OnboardingView: View {
         Page(
             image: "city-temel",
             title: "Aklına geleni yaz",
-            body: "Alttaki “Aklına geleni yaz…” çubuğuna bir cümle yaz. Saniyeler içinde gelen kutusuna düşer; şehrinde arsası ayrılır."
+            body: "Listenin üstündeki “Yeni görev” alanına bir cümle yaz. Saniyeler içinde listene düşer; şehrinde arsası ayrılır."
         ),
         Page(
             image: "city-hayat-kat1",

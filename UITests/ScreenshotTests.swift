@@ -60,9 +60,9 @@ final class ScreenshotTests: XCTestCase {
         app.launchArguments = ["-demo"] + extra
         app.launch()
 
-        snap("\(prefix)-01-simdi")
+        snap("\(prefix)-01-liste")
         app.swipeUp()
-        snap("\(prefix)-02-simdi-scrolled")
+        snap("\(prefix)-02-liste-scrolled")
         app.swipeDown()
 
         if tap(app.buttons["Ara ver"].firstMatch) {
@@ -70,10 +70,11 @@ final class ScreenshotTests: XCTestCase {
             tap(app.buttons["Vazgeç"].firstMatch)
         }
 
-        if tap(app.buttons["Yeni görev ekle"].firstMatch) {
+        // The add field sits at the top of Liste; typing without Return adds nothing.
+        if tap(app.textFields["Yeni görev"].firstMatch) {
             app.typeText("Faturayı öde")
             snap("\(prefix)-04-capture")
-            tap(app.buttons["Vazgeç"].firstMatch)
+            app.swipeDown()
         }
 
         if tap(app.buttons["Sesli not"].firstMatch) {
@@ -100,8 +101,8 @@ final class ScreenshotTests: XCTestCase {
             tap(app.buttons["Bitti"].firstMatch)
         }
 
-        if tap(app.tabBars.buttons["Görevler"].firstMatch) {
-            snap("\(prefix)-07-gorevler")
+        if tap(app.tabBars.buttons["Liste"].firstMatch) {
+            snap("\(prefix)-07-liste")
             if tap(app.staticTexts["Çeyrek sunumunu hazırla"].firstMatch) {
                 snap("\(prefix)-08-detay")
                 app.swipeUp()
@@ -123,8 +124,9 @@ final class ScreenshotTests: XCTestCase {
             }
         }
 
-        // Bugün lives under Şimdi now: "Haftayı gör" opens the day and week.
-        if tap(app.tabBars.buttons["Şimdi"].firstMatch) {
+        // Bugün is its own tab: prayer times, calendar, chores; "Haftayı gör" opens the week.
+        if tap(app.tabBars.buttons["Bugün"].firstMatch) {
+            snap("\(prefix)-10b-bugun-sekme")
             app.swipeUp()
             if tap(app.buttons["Haftayı gör"].firstMatch) {
                 snap("\(prefix)-11-bugun")

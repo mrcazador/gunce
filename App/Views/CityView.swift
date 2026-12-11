@@ -23,7 +23,7 @@ struct CityView: View {
     /// The highest level already celebrated, so a level-up is shown once.
     @AppStorage("pickup.city.seenLevel") private var seenLevel = -1
     @State private var celebrating: CityLevel?
-    /// A task opened from a building card, pushed here instead of jumping to Şimdi.
+    /// A task opened from a building card, pushed here instead of jumping to Liste.
     @State private var openID: String?
     @State private var showStory = false
 
