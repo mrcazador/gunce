@@ -202,63 +202,7 @@ struct MacParkForm: View {
     }
 }
 
-/// The paused-work limit is reached: finish or let go one paused task, then what was asked
-/// for goes ahead by itself.
-struct MacLimitView: View {
-    @Environment(AppStore.self) private var store
-    let onCancel: () -> Void
-    /// Called once a slot is free.
-    let onFreed: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("\(AppStore.pausedLimit) yarım işin var")
-                    .font(.headline)
-                Text("Yeni bir işe ara vermeden önce birini bitir ya da bırak. Bıraktığın iş arşivde kalır.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            ForEach(store.parkedTasks) { task in
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(task.title)
-                            .lineLimit(1)
-                        if let note = task.parkNote, !note.isEmpty {
-                            MacParkNote(note: note, small: true)
-                                .lineLimit(1)
-                        }
-                    }
-                    Spacer(minLength: 4)
-                    Button("Bitti") { Task { await store.complete(task) } }
-                        .buttonStyle(ChunkyButtonStyle(prominent: false))
-                    Button("Bırak") { Task { await store.letGo(task) } }
-                        .buttonStyle(ChunkyButtonStyle(prominent: false))
-                }
-                .padding(10)
-                .background(Color.themeCard.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
-            }
-            HStack {
-                Spacer()
-                Button("Vazgeç", role: .cancel, action: onCancel)
-                    .keyboardShortcut(.cancelAction)
-            }
-        }
-        .onChange(of: store.parkedTasks.count) { _, count in
-            if count < AppStore.pausedLimit { onFreed() }
-        }
-    }
-}
-
 extension AppStore {
-    /// The note written for you when "Nerede kaldın?" is left empty: the next step.
-    func autoParkNote(for task: TaskItem) -> String? {
-        if let step = nextStep(of: task.id) { return "Sıradaki adım: \(step.title)" }
-        if let next = task.nextStep, !next.isEmpty { return "Sıradaki adım: \(next)" }
-        return nil
-    }
-
     /// Park or switch from the Mac UI: asks for notification permission when a reminder is set.
     func macPark(_ request: ParkRequest, note: String?, reason: ParkReason, remindAt: Date?) async {
         if remindAt != nil { await Reminders.requestPermission() }

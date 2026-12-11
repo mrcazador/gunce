@@ -42,7 +42,8 @@ and fix it.
 - A task has a size (`priority`): 1 Ufak, 2 Orta (default), 3 Büyük. It decides how grand its
   building is in Şehir. Claude's tools call it `size` (`small`, `medium`, `large`).
 - **Exactly one active task per user.** Starting a task while another is active auto-parks the
-  previous one and asks for a "nerede kaldın?" note. The database enforces this (partial unique
+  previous one at once (its next step becomes the note); a banner then offers "Not yaz" for a
+  "nerede kaldın?" line. Nothing asks before the switch. The database enforces this (partial unique
   index) and `POST /v1/tasks/:id/start` does the switch atomically in one D1 batch. Never work around it client-side.
 - Every state change writes a row to `task_events` (the "İz" history): created, started,
   parked (with note and reason), resumed, done.
@@ -51,8 +52,7 @@ and fix it.
   leave work half-done. Every new choice costs them; prefer defaults and asking later:
   - "Ara ver" asks for one line only; reason and reminder sit under a closed "Neden ve
     hatırlatma". An empty note becomes "Sıradaki adım: …".
-  - At most 5 paused tasks (`AppStore.pausedLimit`, enforced by the Worker too: `409 paused_limit`). A new break or switch past that opens a
-    sheet to finish or let go ("Bırak" = archive) one first; then it goes ahead by itself.
+  - No cap on paused tasks and no blocking sheet; "Toparla" below keeps them in check.
   - A daily 09:30 "Günün toparlanması" notification and the "Toparla" row on Bugün go through
     paused tasks one by one: Devam et / Yarına / Bırak.
   - Size is asked after finishing (in the "bitti · Geri al" banner), not up front, and can be

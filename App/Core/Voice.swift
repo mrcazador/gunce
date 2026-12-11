@@ -103,11 +103,6 @@ extension AppStore {
                 await edit(task) { $0.parkNote = note }
             case "park":
                 guard let task = target(action), task.status == .active, let note = action.note else { continue }
-                // No room for another break: keep what was said as a note instead.
-                if parkedTasks.count >= Self.pausedLimit {
-                    await addNote(note, to: task)
-                    continue
-                }
                 await park(task, note: note, reason: action.reason ?? .later, remindAt: action.remindAt)
                 undo.parked = task.id
             case "schedule":

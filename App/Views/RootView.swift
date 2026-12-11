@@ -52,9 +52,14 @@ struct MainTabs: View {
                 UndoBanner(undo: undo)
                     .padding(.bottom, 90)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else if let notice = store.lastSwitch {
+                SwitchBanner(notice: notice)
+                    .padding(.bottom, 90)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .animation(.snappy, value: store.lastCompletion?.id)
+        .animation(.snappy, value: store.lastSwitch?.id)
         .animation(.snappy, value: store.lastVoice?.id)
         .fullScreenCover(isPresented: $showTutorial, onDismiss: { onboarded = true }) {
             OnboardingView()
@@ -69,9 +74,6 @@ struct MainTabs: View {
         }
         .sheet(item: $store.voiceRequest) { request in
             VoiceSheet(taskID: request.taskID, noteOnly: request.noteOnly)
-        }
-        .sheet(item: $store.limitRequest) { request in
-            LimitSheet(request: request)
         }
         .sheet(isPresented: $store.reviewRequested) {
             ReviewSheet()
@@ -108,7 +110,7 @@ struct MainTabs: View {
                     store.requestPark(task)
                 }
             case "resume":
-                // pickup://resume/<id>: the usual start flow, which asks "nerede kaldın?" first.
+                // pickup://resume/<id>: the usual start flow; the task in hand goes on hold.
                 if let id = url.pathComponents.dropFirst().first, let task = store.tasks[id],
                    task.status.isOpen, task.parentId == nil, store.parkRequest == nil {
                     store.requestStart(task)
@@ -189,6 +191,42 @@ private struct UndoBanner: View {
         .task(id: undo.id) {
             try? await Task.sleep(for: .seconds(8))
             if store.lastCompletion?.id == undo.id { store.lastCompletion = nil }
+        }
+    }
+}
+
+/// After a switch: the task that was in hand is on hold. One tap writes where you left off;
+/// doing nothing keeps the note it got (its next step or its old note).
+private struct SwitchBanner: View {
+    @Environment(AppStore.self) private var store
+    let notice: SwitchNotice
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "pause.circle.fill")
+                .foregroundStyle(Color.themeSage)
+                .accessibilityHidden(true)
+            Text("“\(notice.task.title)” beklemede")
+                .font(.subheadline)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            Button("Not yaz") {
+                store.lastSwitch = nil
+                if let held = store.tasks[notice.task.id], held.status == .parked {
+                    store.parkRequest = ParkRequest(task: held, next: nil)
+                }
+            }
+            .font(.subheadline.weight(.semibold))
+            .frame(minHeight: 44)
+            .accessibilityHint("Bu işte nerede kaldığını tek cümleyle yazarsın")
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 4)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22))
+        .padding(.horizontal, 16)
+        .task(id: notice.id) {
+            try? await Task.sleep(for: .seconds(8))
+            if store.lastSwitch?.id == notice.id { store.lastSwitch = nil }
         }
     }
 }

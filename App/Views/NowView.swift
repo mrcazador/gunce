@@ -89,7 +89,7 @@ private struct TodaySection: View {
                 Button {
                     store.reviewRequested = true
                 } label: {
-                    Label("Toparla · \(store.parkedTasks.count)/\(AppStore.pausedLimit) yarım iş", systemImage: "tray.full")
+                    Label("Toparla · \(store.parkedTasks.count) yarım iş", systemImage: "tray.full")
                 }
                 .accessibilityHint("Yarım işlerini tek tek gözden geçirirsin: devam, yarına ya da bırak")
             }
