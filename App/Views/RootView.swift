@@ -13,13 +13,13 @@ struct RootView: View {
 }
 
 enum AppTab: Hashable {
-    case now, tasks, city, search
+    case list, today, city, search
 }
 
 struct MainTabs: View {
     @Environment(AppStore.self) private var store
     @Environment(\.scenePhase) private var scenePhase
-    @State private var selection: AppTab = .now
+    @State private var selection: AppTab = .list
     /// The first-run tour, shown once after the first sign-in.
     @AppStorage("pickup.onboarded") private var onboarded = false
     @State private var showTutorial = false
@@ -27,11 +27,12 @@ struct MainTabs: View {
     var body: some View {
         @Bindable var store = store
         TabView(selection: $selection) {
-            Tab("Şimdi", systemImage: "bookmark", value: AppTab.now) {
-                NowView()
+            // The plain to-do list opens first; the day around it is one tab over.
+            Tab("Liste", systemImage: "checklist", value: AppTab.list) {
+                ListView()
             }
-            Tab("Görevler", systemImage: "checklist", value: AppTab.tasks) {
-                TasksView()
+            Tab("Bugün", systemImage: "sun.max", value: AppTab.today) {
+                NowView()
             }
             Tab("Şehir", systemImage: "building.2", value: AppTab.city) {
                 CityView()
@@ -40,19 +41,16 @@ struct MainTabs: View {
                 SearchView()
             }
         }
-        .tabViewBottomAccessory {
-            CaptureBar()
-        }
         // Soft, rounded type for the game-like look; park notes keep their serif italic.
         .fontDesign(.rounded)
         .overlay(alignment: .bottom) {
             if let undo = store.lastVoice {
                 VoiceBanner(undo: undo)
-                    .padding(.bottom, 130)
+                    .padding(.bottom, 90)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             } else if let undo = store.lastCompletion {
                 UndoBanner(undo: undo)
-                    .padding(.bottom, 130)
+                    .padding(.bottom, 90)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -98,12 +96,12 @@ struct MainTabs: View {
         .sensoryFeedback(.impact(weight: .light), trigger: store.starts)
         .sensoryFeedback(.selection, trigger: store.captures)
         .onChange(of: store.openTaskID) { _, id in
-            if id != nil { selection = .now }
+            if id != nil { selection = .list }
         }
         // Links from the Lock Screen widget and Live Activity.
         .onOpenURL { url in
             guard url.scheme == "pickup" else { return }
-            selection = .now
+            selection = .list
             switch url.host {
             case "park":
                 if let task = store.activeTask, store.parkRequest == nil {

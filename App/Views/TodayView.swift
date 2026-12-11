@@ -3,10 +3,10 @@ import EventKit
 import SwiftUI
 import UIKit
 
-/// "Bugün": a day planner, opened from Şimdi ("Haftayı gör"). A week strip picks the day;
+/// "Bugün": a day planner, opened from the Bugün tab ("Haftayı gör"). A week strip picks the day;
 /// below it the day's tasks, reminders and Apple Calendar events in time order, or the whole
 /// week day by day. Tasks with a date also live in the PickUp calendar when calendar sync is on.
-/// It is pushed onto Şimdi's navigation stack, which opens the tasks.
+/// It is pushed onto the Bugün tab's navigation stack, which opens the tasks.
 struct TodayView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.openURL) private var openURL

@@ -53,28 +53,30 @@ and fix it.
     hatırlatma". An empty note becomes "Sıradaki adım: …".
   - At most 5 paused tasks (`AppStore.pausedLimit`, enforced by the Worker too: `409 paused_limit`). A new break or switch past that opens a
     sheet to finish or let go ("Bırak" = archive) one first; then it goes ahead by itself.
-  - A daily 09:30 "Günün toparlanması" notification and the "Toparla" row on Şimdi go through
+  - A daily 09:30 "Günün toparlanması" notification and the "Toparla" row on Bugün go through
     paused tasks one by one: Devam et / Yarına / Bırak.
   - Size is asked after finishing (in the "bitti · Geri al" banner), not up front, and can be
     set or changed any time under "Büyüklük" in the task's menu (iPhone and Mac); area is
     guessed from earlier tasks' titles when not picked.
-  - With nothing in hand, Şimdi shows the last paused task and its note, big.
+  - The first screen is a plain list ("Liste"): the task in hand is pinned on top with its
+    "Kaldığın yer" note, then paused tasks (with notes), then the inbox. One tap on the circle
+    finishes a task; the row opens it. Finished tasks sit under a closed "Biten".
 - **Ezan vakitleri** (Istanbul): computed on the device (`Shared/PrayerTimes.swift`, Diyanet's
   method: 18°/17°, temkin −7/+5/+4/+7 min; matches Diyanet's table to the minute). Shown as the
-  first row of Bugün on Şimdi, in the "Ezan vakitleri" widget (Lock Screen and Home Screen), in the
+  first row of the Bugün tab, in the "Ezan vakitleri" widget (Lock Screen and Home Screen), in the
   Mac menu bar (next time; minutes left in the last 45), and on Apple Watch (`Watch/`: a small
   watch app plus the same widget as watch face complications, embedded in the iPhone app).
 - Reminders are app notifications (Said no longer uses Apple Reminders). Calendar sync is both
   ways: timed tasks go to a dedicated "PickUp" calendar, and calendar events appear in "Bugün"
-  (under Şimdi, with the full day and week behind "Haftayı gör").
+  (the Bugün tab, with the full day and week behind "Haftayı gör").
 - Tasks Claude creates have `created_via = 'claude'`.
-- **Voice notes** ("Söyle", the mic in the capture bar): the note is recorded (.m4a) and turned into
+- **Voice notes** ("Söyle", the mic in Liste's add field): the note is recorded (.m4a) and turned into
   text by ElevenLabs Scribe through `POST /v1/voice/transcribe` (secret `ELEVENLABS_API_KEY`);
   `SFSpeechRecognizer` (tr-TR) only shows a live preview and stands in when Scribe is not set up.
   The text then goes to `POST /v1/voice`, where Claude
   (`worker/src/voice.ts`, structured output) reads it against the user's open tasks and returns
   a plan (create task, steps, note, set_note, park, schedule, complete, update). The mic on a task's
-  "Kaldığın yer" note (Şimdi and the detail) sends `task_id` + `focus: note`, so it rewrites that note. The app applies the plan
+  "Kaldığın yer" note (in the task's detail) sends `task_id` + `focus: note`, so it rewrites that note. The app applies the plan
   through the ordinary endpoints and offers "Geri al". The Worker stores no transcript; the key is
   the `ANTHROPIC_API_KEY` Worker secret, set by `deploy-worker.yml` from the repository secret.
 - **Şehir** (gamification): every top-level task is a building, derived from tasks and İz only
@@ -87,7 +89,7 @@ and fix it.
   planted by repeating tasks) appear
   by level beside finished buildings and pop in when Şehir opens; buildings themselves never jump.
   Tapping a building zooms the map in on it (manual pan/zoom, `CityLayout`) and opens its card;
-  a task's detail and Şimdi show its building with its street.
+  a task's detail shows its building with its street.
   It is its own world: no real-life rewards.
   Each area builds its own kind in its own district, with roads between: Hayat European homes,
   İş glass offices, Spor sports halls, Yatırım banks (areas added later build homes). Size picks
@@ -99,9 +101,10 @@ and fix it.
 
 Design source: the "Günce — ekran taslakları" canvas. Follow Apple HIG; use system components.
 
-- Navigation: tab bar with **Şimdi, Görevler, Şehir** + a separate search tab. A floating capture
-  bar ("Aklına geleni yaz…") sits above the tab bar (`tabViewBottomAccessory`).
-- Liquid Glass only on floating chrome (tab bar, capture bar), never on content.
+- Navigation: tab bar with **Liste, Bugün, Şehir** + a separate search tab. Liste opens first
+  and is the one place to add ("Yeni görev" field at its top, with the mic); keep it a plain
+  to-do list and move anything else to Bugün or a task's detail.
+- Liquid Glass only on floating chrome (tab bar), never on content.
 - Theme "Yumuşak oyun" (soft game): warm cream ground (`ThemeBackground`), SF Rounded type,
   chunky buttons on a ledge (`ChunkyButtonStyle`): brick (`ThemeBrick`) for the one main action,
   sand (`ThemeCard`) for the rest; sage (`ThemeSage`) for progress; accent `AccentColor` (dark

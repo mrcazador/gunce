@@ -233,10 +233,10 @@ private struct TaskDetailForm: View {
                 VStack(alignment: .leading, spacing: 6) {
                     BrickProgress(done: progress.done, total: progress.total, height: 12, label: "")
                         .accessibilityHidden(true)
-                    Text("İlk açık adım Şimdi ekranında sıradaki adım olarak görünür. Sıralamak için basılı tutup sürükle.")
+                    Text("İlk açık adım sıradaki adımın olur. Sıralamak için basılı tutup sürükle.")
                 }
             } else {
-                Text("İşi küçük adımlara böl; ilk açık adım Şimdi ekranında görünür.")
+                Text("İşi küçük adımlara böl; ilk açık adım sıradaki adımın olur.")
             }
         }
     }

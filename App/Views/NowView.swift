@@ -1,62 +1,15 @@
 import EventKit
 import SwiftUI
 
-/// "Şimdi": the active task and the places you left off.
+/// "Bugün": the day around the list. Prayer times, today's calendar and daily chores, the
+/// oldest stalled site, "Toparla" for paused work, the week one tap away, and every place
+/// you left off. The plain to-do list itself is the first tab ("Liste").
 struct NowView: View {
     @Environment(AppStore.self) private var store
-    @State private var showSettings = false
 
     var body: some View {
-        @Bindable var store = store
         NavigationStack {
             List {
-                // Offline: changes are kept on the phone and sent when the connection is back.
-                if store.isOffline || !store.outbox.isEmpty {
-                    Label {
-                        Text(store.outbox.isEmpty
-                             ? "Çevrimdışı · bağlantı gelince eşitlenecek"
-                             : "Çevrimdışı · \(store.outbox.count) değişiklik bağlantı gelince gönderilecek")
-                    } icon: {
-                        Image(systemName: "icloud.slash")
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .listRowBackground(Color.clear)
-                }
-
-                Section {
-                    if let task = store.activeTask {
-                        ActiveTaskCard(task: task)
-                    } else if let waiting = store.parkedTasks.max(by: { ($0.parkedAt ?? .distantPast) < ($1.parkedAt ?? .distantPast) }) {
-                        // Nothing in hand: what you were just doing, and where you left it, comes
-                        // first and big, so getting back in takes no remembering.
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("Geçen sefer")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                            Text(waiting.title)
-                                .font(.title3.weight(.semibold))
-                            if let note = waiting.parkNote, !note.isEmpty {
-                                Text(note)
-                                    .font(.system(.title2, design: .serif).italic())
-                                    .fontDesign(.serif)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .accessibilityLabel("Kaldığın yer: \(note)")
-                            }
-                            ActionButton(title: "Devam et", symbol: "play.fill", prominent: true) {
-                                store.requestStart(waiting)
-                            }
-                        }
-                        .padding(.vertical, 8)
-                    } else {
-                        ContentUnavailableView(
-                            "Elinde iş yok",
-                            systemImage: "cup.and.saucer",
-                            description: Text("Aklına geleni aşağıdaki çubuğa yaz, sonra “Başla” ile ele al.")
-                        )
-                    }
-                }
-
                 TodaySection()
 
                 if !store.parkedTasks.isEmpty {
@@ -66,47 +19,13 @@ struct NowView: View {
                         }
                     }
                 }
-
-                if !store.inboxTasks.isEmpty {
-                    Section("Gelen kutusu") {
-                        ForEach(store.inboxTasks.prefix(5)) { task in
-                            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                TaskRow(task: task)
-                                Spacer(minLength: 0)
-                                Button("Başla") { store.requestStart(task) }
-                                    .buttonStyle(.bordered)
-                                    .buttonBorderShape(.capsule)
-                                    .frame(minHeight: 44)
-                                    .accessibilityHint("Bu görevi elindeki iş yapar")
-                            }
-                            // The whole row opens the task; the button stays tappable.
-                            .background {
-                                NavigationLink(value: task.id) { EmptyView() }
-                                    .opacity(0)
-                            }
-                            .taskSwipeActions(task)
-                        }
-                    }
-                }
             }
             .themedBackground()
-            .navigationTitle("Şimdi")
+            .navigationTitle("Bugün")
             .navigationDestination(for: String.self) { id in
                 TaskDetailView(taskID: id)
             }
-            // Opened from a notification tap.
-            .navigationDestination(item: $store.openTaskID) { id in
-                TaskDetailView(taskID: id)
-            }
             .refreshable { await store.refresh() }
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Ayarlar", systemImage: "gearshape") { showSettings = true }
-                }
-            }
-            .sheet(isPresented: $showSettings) {
-                SettingsView()
-            }
         }
     }
 }
@@ -319,132 +238,6 @@ private struct ChoreRow: View {
     }
 }
 
-private struct ActiveTaskCard: View {
-    @Environment(AppStore.self) private var store
-    let task: TaskItem
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // The task's building in Şehir, as it stands right now.
-            if let building = store.city().buildings.first(where: { $0.id == task.id }) {
-                CityBuildingShowcase(building: building, level: store.city().level)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 180, alignment: .bottom)
-            }
-            HStack {
-                if let area = store.area(task.areaId) {
-                    AreaLabel(area: area)
-                        .font(.subheadline)
-                }
-                Spacer()
-                if let started = task.startedAt {
-                    Text(StartTime.sentence(started))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .accessibilityLabel(StartTime.spoken(started))
-                }
-            }
-
-            NavigationLink(value: task.id) {
-                Text(task.title)
-                    .font(.title2.weight(.semibold))
-                    .multilineTextAlignment(.leading)
-                    .foregroundStyle(.primary)
-            }
-
-            let progress = store.progress(of: task.id)
-            let note = task.parkNote ?? ""
-            // Resumed from a break: where you left off comes first, big enough to read at a glance.
-            // The mic rewrites this note from what you say.
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text("Kaldığın yer")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                    Spacer(minLength: 0)
-                    NoteVoiceButton(task: task)
-                        .padding(.vertical, -10)
-                }
-                if note.isEmpty {
-                    Text("Nerede olduğunu söyle, not buraya yazılsın.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    Text(note)
-                        .font(.system(.title3, design: .serif).italic())
-                        .fontDesign(.serif)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityLabel("Kaldığın yer: \(note)")
-                }
-            }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.themeBackground, in: RoundedRectangle(cornerRadius: 14))
-            if let step = store.nextStep(of: task.id) {
-                NextStepRow(step: step, done: progress.done, total: progress.total)
-            } else if let next = task.nextStep, !next.isEmpty {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Sıradaki adım")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text(next)
-                }
-            } else if progress.total > 0 {
-                Label("Tüm adımlar bitti; işi bitirebilirsin", systemImage: "checkmark.seal")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            // A new step can always be added here, not only the first one.
-            FirstStepField(task: task, isFirst: progress.total == 0)
-
-            ActionRow {
-                ActionButton(title: "Ara ver", symbol: "pause.fill", prominent: true) {
-                    store.requestPark(task)
-                }
-                ActionButton(title: "Bitti", symbol: "checkmark") {
-                    Task { await store.complete(task) }
-                }
-            }
-        }
-        // Take the full height at large text sizes instead of squeezing rows together.
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.vertical, 8)
-    }
-}
-
-/// An empty card asks for the first step; it is added as the task's first subtask.
-private struct FirstStepField: View {
-    @Environment(AppStore.self) private var store
-    let task: TaskItem
-    var isFirst = true
-    @State private var text = ""
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "plus.circle")
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            TextField(isFirst ? "İlk adımı yaz" : "Adım ekle", text: $text)
-                .focused($focused)
-                .submitLabel(.done)
-                .onSubmit(add)
-                .accessibilityLabel(isFirst ? "İlk adım" : "Yeni adım")
-                .accessibilityHint("Yazdığın metin görevin sonuna yeni bir adım olarak eklenir")
-        }
-        .frame(minHeight: 44)
-    }
-
-    private func add() {
-        let title = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { return }
-        text = ""
-        Task { await store.capture(title, areaId: task.areaId, parentId: task.id) }
-    }
-}
-
 private struct ParkedRow: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -530,50 +323,5 @@ private struct ParkedRow: View {
             } else if let parked = task.parkedAt {
                 Text(parked, format: .relative(presentation: .named))
             }
-    }
-}
-
-/// The first open step of the active task, checked off in place so the next one moves up.
-private struct NextStepRow: View {
-    @Environment(AppStore.self) private var store
-    let step: TaskItem
-    let done: Int
-    let total: Int
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Sıradaki adım")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text("\(done)/\(total)")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel("\(total) adımın \(done) tanesi bitti")
-            }
-            BrickProgress(done: done, total: total, height: 12, label: "\(total) adımın \(done) tanesi bitti")
-                .accessibilityHidden(true)
-            Button {
-                Task { await store.complete(step) }
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "circle")
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-                    Text(step.title)
-                        .foregroundStyle(.primary)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel("\(step.title), bitti olarak işaretle")
-            .id(step.id)
-            .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
-        }
     }
 }
