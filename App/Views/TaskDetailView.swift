@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// One task: its main action, content, steps, where you left off and the "İz" history.
+/// One task: its main action, content, where you left off and steps first; area, dates,
+/// notes and the "İz" history behind closed groups; its Şehir building last.
 struct TaskDetailView: View {
     @Environment(AppStore.self) private var store
     let taskID: String
@@ -26,33 +27,20 @@ private struct TaskDetailForm: View {
     @State private var newStep = ""
     @State private var newNote = ""
     @State private var confirmDelete = false
+    @State private var showPlan: Bool
+    @State private var showHistory = false
     @FocusState private var focus: Field?
 
     init(task: TaskItem) {
         self.task = task
         _title = State(initialValue: task.title)
         _details = State(initialValue: task.details ?? "")
+        // Open at once when the task already has a date, a reminder or a repeat.
+        _showPlan = State(initialValue: task.dueAt != nil || task.remindAt != nil || task.repeats != nil)
     }
 
     var body: some View {
         Form {
-            // The task's building in Şehir, as it stands now, with its street popping in.
-            if task.parentId == nil, let building = store.city().buildings.first(where: { $0.id == task.id }) {
-                Section {
-                    VStack(spacing: 6) {
-                        CityBuildingShowcase(building: building, level: store.city().level, tile: 110)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 200, alignment: .bottom)
-                        Text(CityText.stage(building))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .listRowBackground(Color.clear)
-            }
-
             Section {
                 primaryActions
             }
@@ -100,27 +88,29 @@ private struct TaskDetailForm: View {
             }
 
             Section {
-                Picker("Alan", selection: areaBinding) {
-                    Text("Alansız").tag(String?.none)
-                    ForEach(store.sortedAreas) { area in
-                        Label(area.name, systemImage: area.symbol).tag(Optional(area.id))
-                    }
-                }
-                if task.parentId == nil {
-                    Picker("Tekrar", selection: repeatBinding) {
-                        Text("Yok").tag(Recurrence?.none)
-                        ForEach(Recurrence.allCases) { repeats in
-                            Text(repeats.title).tag(Optional(repeats))
+                DisclosureGroup("Alan, tarih ve tekrar", isExpanded: $showPlan) {
+                    Picker("Alan", selection: areaBinding) {
+                        Text("Alansız").tag(String?.none)
+                        ForEach(store.sortedAreas) { area in
+                            Label(area.name, systemImage: area.symbol).tag(Optional(area.id))
                         }
                     }
-                }
-                Toggle("Tarih", isOn: dateToggle(\.dueAt))
-                if task.dueAt != nil {
-                    DatePicker("Ne zaman", selection: dateBinding(\.dueAt))
-                }
-                Toggle("Hatırlat", isOn: dateToggle(\.remindAt))
-                if task.remindAt != nil {
-                    DatePicker("Hatırlatma", selection: dateBinding(\.remindAt))
+                    if task.parentId == nil {
+                        Picker("Tekrar", selection: repeatBinding) {
+                            Text("Yok").tag(Recurrence?.none)
+                            ForEach(Recurrence.allCases) { repeats in
+                                Text(repeats.title).tag(Optional(repeats))
+                            }
+                        }
+                    }
+                    Toggle("Tarih", isOn: dateToggle(\.dueAt))
+                    if task.dueAt != nil {
+                        DatePicker("Ne zaman", selection: dateBinding(\.dueAt))
+                    }
+                    Toggle("Hatırlat", isOn: dateToggle(\.remindAt))
+                    if task.remindAt != nil {
+                        DatePicker("Hatırlatma", selection: dateBinding(\.remindAt))
+                    }
                 }
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
@@ -142,13 +132,35 @@ private struct TaskDetailForm: View {
                         newNote = ""
                         Task { await store.addNote(note, to: task) }
                     }
-                ForEach(store.history(of: task.id)) { event in
-                    EventRow(event: event)
+                let history = store.history(of: task.id)
+                if !history.isEmpty {
+                    DisclosureGroup("Geçmiş · \(history.count)", isExpanded: $showHistory) {
+                        ForEach(history) { event in
+                            EventRow(event: event)
+                        }
+                    }
                 }
             } header: {
-                Text("İz · geçmiş")
+                Text("Notlar")
             } footer: {
-                Text("Başladığın, ara verdiğin ve bitirdiğin her an burada kalır. Not, kaldığın yeri değiştirmez.")
+                Text("Not, kaldığın yeri değiştirmez. Geçmişte başladığın, ara verdiğin ve bitirdiğin anlar durur.")
+            }
+
+            // The task's building in Şehir, last so the work comes first; as it stands now, with its street popping in.
+            if task.parentId == nil, let building = store.city().buildings.first(where: { $0.id == task.id }) {
+                Section {
+                    VStack(spacing: 6) {
+                        CityBuildingShowcase(building: building, level: store.city().level, tile: 110)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 200, alignment: .bottom)
+                        Text(CityText.stage(building))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .listRowBackground(Color.clear)
             }
         }
         .themedBackground()
