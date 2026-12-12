@@ -143,44 +143,21 @@ private struct UndoBanner: View {
     @Environment(AppStore.self) private var store
     let undo: CompletionUndo
 
-    @State private var picked: TaskSize?
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
-                Image(systemName: "checkmark.seal.fill")
-                    .foregroundStyle(Color.themeSage)
-                    .accessibilityHidden(true)
-                Text("“\(undo.task.title)” bitti")
-                    .font(.subheadline)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-                Button("Geri al") {
-                    Task { await store.undoCompletion() }
-                }
-                .font(.subheadline.weight(.semibold))
-                .frame(minHeight: 44)
+        // Size is not asked here any more; it can be set under "Büyüklük" in the task's menu.
+        HStack(spacing: 12) {
+            Image(systemName: "checkmark.seal.fill")
+                .foregroundStyle(Color.themeSage)
+                .accessibilityHidden(true)
+            Text("“\(undo.task.title)” bitti")
+                .font(.subheadline)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            Button("Geri al") {
+                Task { await store.undoCompletion() }
             }
-            // Size is asked once the work is done, when it is easy to judge; it picks how grand
-            // the building is. Skipping keeps it Orta.
-            HStack(spacing: 8) {
-                Text("Ne kadar büyüktü?")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                ForEach(TaskSize.allCases) { size in
-                    Button(size.title) {
-                        picked = size
-                        if let task = store.tasks[undo.task.id] {
-                            Task { await store.edit(task) { $0.priority = size.rawValue } }
-                        }
-                    }
-                    .font(.caption.weight(.semibold))
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .tint(picked == size ? Color.themeBrick : Color.secondary)
-                    .frame(minHeight: 44)
-                }
-            }
+            .font(.subheadline.weight(.semibold))
+            .frame(minHeight: 44)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 4)

@@ -12,6 +12,8 @@ struct CaptureSheet: View {
     @State private var hasDate = false
     @State private var dueAt = Date.now
     @State private var added = 0
+    /// Area and date stay folded away: a title is enough, the area is guessed.
+    @State private var showMore = false
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -33,19 +35,21 @@ struct CaptureSheet: View {
                 }
 
                 Section {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(store.sortedAreas) { area in
-                                AreaChip(area: area, selected: areaId == area.id) {
-                                    areaId = areaId == area.id ? nil : area.id
+                    DisclosureGroup("Alan ve tarih", isExpanded: $showMore) {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(store.sortedAreas) { area in
+                                    AreaChip(area: area, selected: areaId == area.id) {
+                                        areaId = areaId == area.id ? nil : area.id
+                                    }
                                 }
                             }
+                            .padding(.vertical, 4)
                         }
-                        .padding(.vertical, 4)
-                    }
-                    Toggle("Tarih", isOn: $hasDate.animation())
-                    if hasDate {
-                        DatePicker("Ne zaman", selection: $dueAt)
+                        Toggle("Tarih", isOn: $hasDate.animation())
+                        if hasDate {
+                            DatePicker("Ne zaman", selection: $dueAt)
+                        }
                     }
                 }
             }
@@ -63,8 +67,10 @@ struct CaptureSheet: View {
             }
             .onAppear {
                 if let preset = request.dueAt {
+                    // Opened from a free slot in the calendar: show the time it will get.
                     hasDate = true
                     dueAt = preset
+                    showMore = true
                 }
                 focused = true
             }

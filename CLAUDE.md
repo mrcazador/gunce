@@ -55,9 +55,9 @@ and fix it.
     sheet to finish or let go ("Bırak" = archive) one first; then it goes ahead by itself.
   - A daily 09:30 "Günün toparlanması" notification and the "Toparla" row on Bugün go through
     paused tasks one by one: Devam et / Yarına / Bırak.
-  - Size is asked after finishing (in the "bitti · Geri al" banner), not up front, and can be
-    set or changed any time under "Büyüklük" in the task's menu (iPhone and Mac); area is
-    guessed from earlier tasks' titles when not picked.
+  - Size is never asked: it stays Orta unless set under "Büyüklük" in the task's menu (iPhone
+    and Mac). Adding a task needs only a title; area and date sit under a closed "Alan ve
+    tarih" in the add sheet, and the area is guessed from earlier tasks' titles when not picked.
   - The first screen is a plain list ("Liste"): the task in hand is pinned on top with its
     "Kaldığın yer" note, then paused tasks (with notes), then the inbox. One tap on the circle
     finishes a task; the row opens it. Finished tasks sit under a closed "Biten".
