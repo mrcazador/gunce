@@ -16,15 +16,11 @@ struct CompletionUndo: Identifiable {
     let wasActive: Bool
 }
 
-/// The paused-work limit was hit; once a slot is free, `then` goes ahead.
-struct LimitRequest: Identifiable {
-    enum Then {
-        case park(TaskItem)
-        case start(TaskItem)
-    }
-
+/// A switch put the task that was in hand on hold; offered for a few seconds so a
+/// "nerede kaldın?" note can still be written, without stopping the switch.
+struct SwitchNotice: Identifiable {
     let id = UUID()
-    let then: Then
+    let task: TaskItem
 }
 
 /// A request to park a task, optionally starting another one right after (a switch).
@@ -48,8 +44,8 @@ final class AppStore {
     private(set) var isOffline = false
 
     var parkRequest: ParkRequest? = nil
-    /// Shown instead of a break when the paused-work limit is reached.
-    var limitRequest: LimitRequest? = nil
+    /// The task a switch just put on hold, offered for a note.
+    var lastSwitch: SwitchNotice? = nil
     /// The daily two-minute tidy-up of paused work ("Toparla").
     var reviewRequested = false
     var errorMessage: String? = nil
@@ -360,7 +356,6 @@ final class AppStore {
         return try await api.request("POST", "v1/voice", body: body, as: VoicePlan.self)
     }
 
-    /// Starts a task. If another task is active, asks for a "nerede kaldın?" note first.
     /// The area of earlier tasks that share the most words (four letters or more) with a new
     /// title, if any; nil when nothing matches, so a wrong guess is rare and easy to change.
     func guessArea(for title: String) -> String? {
@@ -382,42 +377,30 @@ final class AppStore {
         return votes.max { $0.value < $1.value }?.key
     }
 
-    /// At most this many tasks can be paused at once. A new break needs one of them finished
-    /// or let go first: half-done work cannot pile up.
-    static let pausedLimit = 5
-
-    private var atPausedLimit: Bool { parkedTasks.count >= Self.pausedLimit }
-
+    /// Starts a task at once. A task already in hand goes on hold with its next step as the
+    /// note (or its old note); a banner then offers to write where you left off. Nothing
+    /// asks before the switch and there is no cap on paused work: "Toparla" tidies it up.
     func requestStart(_ task: TaskItem) {
-        if let current = activeTask, current.id != task.id {
-            // Resuming a paused task frees its slot, so only a new one can hit the limit.
-            if atPausedLimit, task.status != .parked {
-                limitRequest = LimitRequest(then: .start(task))
-                return
+        let current = activeTask.flatMap { $0.id == task.id ? nil : $0 }
+        Task {
+            await start(task, previousNote: current.flatMap { autoParkNote(for: $0) }, previousReason: nil)
+            if let current, let held = tasks[current.id], held.status == .parked {
+                lastSwitch = SwitchNotice(task: held)
             }
-            parkRequest = ParkRequest(task: current, next: task)
-        } else {
-            Task { await start(task, previousNote: nil, previousReason: nil) }
         }
     }
 
+    /// "Ara ver" on the task in hand: asks for one line ("nerede kaldın?") first.
     func requestPark(_ task: TaskItem) {
-        if atPausedLimit {
-            limitRequest = LimitRequest(then: .park(task))
-            return
-        }
+        lastSwitch = nil
         parkRequest = ParkRequest(task: task, next: nil)
     }
 
-    /// Picks up what was waiting for a free slot.
-    func continueAfterLimit(_ request: LimitRequest) {
-        limitRequest = nil
-        switch request.then {
-        case .park(let task):
-            if let fresh = tasks[task.id], fresh.status == .active { requestPark(fresh) }
-        case .start(let task):
-            if let fresh = tasks[task.id], fresh.status.isOpen { requestStart(fresh) }
-        }
+    /// The note written for you when "Nerede kaldın?" is left empty: the next step.
+    func autoParkNote(for task: TaskItem) -> String? {
+        if let step = nextStep(of: task.id) { return "Sıradaki adım: \(step.title)" }
+        if let next = task.nextStep, !next.isEmpty { return "Sıradaki adım: \(next)" }
+        return nil
     }
 
     /// Lets a paused task go: it leaves the list (archived, still in Görevler's history).

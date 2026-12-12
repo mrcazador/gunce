@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Asks "nerede kaldın?" before parking a task, or before switching to another one.
+/// Asks "nerede kaldın?" before parking a task, or after a switch put it on hold.
 struct ParkSheet: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -71,7 +71,7 @@ struct ParkSheet: View {
                     Button("Vazgeç") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(request.next == nil ? "Ara ver" : "Ara ver ve geç", action: confirm)
+                    Button(confirmTitle, action: confirm)
                         .buttonStyle(.glassProminent)
                 }
             }
@@ -88,10 +88,12 @@ struct ParkSheet: View {
     }
 
     /// Written for you when the note is left empty: the step you would pick up next.
-    private var autoNote: String? {
-        if let step = store.nextStep(of: request.task.id) { return "Sıradaki adım: \(step.title)" }
-        if let next = request.task.nextStep, !next.isEmpty { return "Sıradaki adım: \(next)" }
-        return nil
+    private var autoNote: String? { store.autoParkNote(for: request.task) }
+
+    /// A task a switch already put on hold only gets its note saved.
+    private var confirmTitle: String {
+        if request.task.status == .parked { return "Kaydet" }
+        return request.next == nil ? "Ara ver" : "Ara ver ve geç"
     }
 
     /// Waiting on someone or missing information: come back tomorrow morning by default, so
