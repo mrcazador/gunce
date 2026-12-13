@@ -89,7 +89,7 @@ and fix it.
   planted by repeating tasks) appear
   by level beside finished buildings and pop in when Şehir opens; buildings themselves never jump.
   Tapping a building zooms the map in on it (manual pan/zoom, `CityLayout`) and opens its card;
-  a task's detail shows its building with its street.
+  a task's detail shows its building with its street, at the bottom.
   It is its own world: no real-life rewards.
   Each area builds its own kind in its own district, with roads between: Hayat European homes,
   İş glass offices, Spor sports halls, Yatırım banks (areas added later build homes). Size picks
@@ -104,6 +104,9 @@ Design source: the "Günce — ekran taslakları" canvas. Follow Apple HIG; use 
 - Navigation: tab bar with **Liste, Bugün, Şehir** + a separate search tab. Liste opens first
   and is the one place to add ("Yeni görev" field at its top, with the mic); keep it a plain
   to-do list and move anything else to Bugün or a task's detail.
+- Task detail, top to bottom: main action, title and details, "Kaldığın yer", steps, then
+  "Alan, tarih ve tekrar" (closed unless a date, reminder or repeat is set), "Notlar" with
+  "Geçmiş" closed, and the Şehir building last.
 - Liquid Glass only on floating chrome (tab bar), never on content.
 - Theme "Yumuşak oyun" (soft game): warm cream ground (`ThemeBackground`), SF Rounded type,
   chunky buttons on a ledge (`ChunkyButtonStyle`): brick (`ThemeBrick`) for the one main action,
