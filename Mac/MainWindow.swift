@@ -67,10 +67,19 @@ struct MacMainView: View {
                 .keyboardShortcut("r")
             }
         }
+        .overlay(alignment: .bottom) {
+            if let notice = store.lastSwitch {
+                MacSwitchBanner(notice: notice) { store.parkRequest = $0 }
+                    .frame(maxWidth: 420)
+                    .padding(.bottom, 64)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.snappy, value: store.lastSwitch?.id)
         .sheet(item: $store.parkRequest) { request in
             MacParkForm(
                 taskTitle: request.task.title,
-                confirmTitle: request.next == nil ? "Ara ver" : "Ara ver ve geç",
+                confirmTitle: request.macConfirmTitle,
                 autoNote: store.autoParkNote(for: request.task)
             ) {
                 store.parkRequest = nil

@@ -16,7 +16,7 @@ struct MenuBarPanel: View {
             } else if let pending {
                 MacParkForm(
                     taskTitle: pending.task.title,
-                    confirmTitle: pending.next == nil ? "Ara ver" : "Ara ver ve geç",
+                    confirmTitle: pending.macConfirmTitle,
                     autoNote: store.autoParkNote(for: pending.task)
                 ) {
                     withAnimation(.snappy) { self.pending = nil }
@@ -28,6 +28,12 @@ struct MenuBarPanel: View {
             } else {
                 MacPrayerTimes(compact: true)
                     .font(.callout)
+                if let notice = store.lastSwitch {
+                    MacSwitchBanner(notice: notice) { request in
+                        withAnimation(.snappy) { pending = request }
+                    }
+                    .font(.callout)
+                }
                 activeSection
                 parkedSection
                 MacCaptureField()

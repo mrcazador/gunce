@@ -246,3 +246,44 @@ struct MacCaptureField: View {
         Task { await store.capture(title) }
     }
 }
+
+/// After a switch: the task that was in hand is on hold. "Not yaz" opens the park form for it;
+/// doing nothing keeps the note it got (its next step or its old note). Same as on iPhone.
+struct MacSwitchBanner: View {
+    @Environment(AppStore.self) private var store
+    let notice: SwitchNotice
+    let onWrite: (ParkRequest) -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "pause.circle.fill")
+                .foregroundStyle(Color.themeSage)
+                .accessibilityHidden(true)
+            Text("“\(notice.task.title)” beklemede")
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            Button("Not yaz") {
+                store.lastSwitch = nil
+                if let held = store.tasks[notice.task.id], held.status == .parked {
+                    onWrite(ParkRequest(task: held, next: nil))
+                }
+            }
+            .help("Bu işte nerede kaldığını tek cümleyle yazarsın")
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .task(id: notice.id) {
+            try? await Task.sleep(for: .seconds(8))
+            if store.lastSwitch?.id == notice.id { store.lastSwitch = nil }
+        }
+    }
+}
+
+extension ParkRequest {
+    /// A task a switch already put on hold only gets its note saved.
+    var macConfirmTitle: String {
+        if task.status == .parked { return "Kaydet" }
+        return next == nil ? "Ara ver" : "Ara ver ve geç"
+    }
+}
