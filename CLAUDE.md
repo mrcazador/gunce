@@ -42,7 +42,7 @@ and fix it.
 - A task has a size (`priority`): 1 Ufak, 2 Orta (default), 3 Büyük. It decides how grand its
   building is in Şehir. Claude's tools call it `size` (`small`, `medium`, `large`).
 - **Exactly one active task per user.** Starting a task while another is active auto-parks the
-  previous one at once (its next step becomes the note); a banner then offers "Not yaz" for a
+  previous one at once (its next step becomes the note); a banner (iPhone, Mac window and menu bar) then offers "Not yaz" for a
   "nerede kaldın?" line. Nothing asks before the switch. The database enforces this (partial unique
   index) and `POST /v1/tasks/:id/start` does the switch atomically in one D1 batch. Never work around it client-side.
 - Every state change writes a row to `task_events` (the "İz" history): created, started,
