@@ -127,6 +127,27 @@ struct TaskSwipeActions: ViewModifier {
                     }
                 }
             }
+            // The same actions on a long press, for those who do not know the swipes.
+            .contextMenu {
+                if task.parentId == nil, task.status == .inbox || task.status == .parked {
+                    Button(task.status == .parked ? "Devam et" : "Başla", systemImage: "play") {
+                        store.requestStart(task)
+                    }
+                } else if task.status == .active {
+                    Button("Ara ver", systemImage: "pause") {
+                        store.requestPark(task)
+                    }
+                }
+                if task.status.isOpen {
+                    Button("Bitti", systemImage: "checkmark") {
+                        Task { await store.complete(task) }
+                    }
+                } else {
+                    Button("Yeniden aç", systemImage: "arrow.counterclockwise") {
+                        Task { await store.reopen(task) }
+                    }
+                }
+            }
     }
 }
 

@@ -20,12 +20,12 @@ struct OnboardingView: View {
         Page(
             image: "city-temel",
             title: "Aklına geleni yaz",
-            body: "Listenin üstündeki “Yeni görev” alanına bir cümle yaz. Saniyeler içinde listene düşer; şehrinde arsası ayrılır."
+            body: "Listenin üstündeki “Yeni görev” alanına bir cümle yaz ve Return’e bas. Başlık yeter; alan ve tarih sonra da eklenir. Bitince yanındaki daireye dokun."
         ),
         Page(
             image: "city-hayat-kat1",
             title: "Bir işi ele al",
-            body: "Başla dediğinde inşaat başlar. İşi küçük adımlara böl; tamamladığın her adım binana bir kat çıkarır. Aynı anda tek iş elinde olur."
+            body: "Bir işi basılı tut ya da sağa kaydır, “Başla” de. Aynı anda tek iş elinde olur: başka bir işe geçersen eskisi beklemeye alınır. İstersen işi küçük adımlara böl."
         ),
         Page(
             image: "city-is-kat2",
