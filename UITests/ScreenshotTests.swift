@@ -71,8 +71,14 @@ final class ScreenshotTests: XCTestCase {
         }
 
         // The add field sits at the top of Liste; typing without Return adds nothing.
-        if tap(app.textFields["Yeni görev"].firstMatch) {
-            app.typeText("Faturayı öde")
+        let addField = app.textFields["Yeni görev"].firstMatch
+        if tap(addField) {
+            // The swipe down above can start a pull to refresh that eats the first tap, so
+            // wait for the keyboard and tap once more before typing.
+            if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { addField.tap() }
+            if app.keyboards.firstMatch.waitForExistence(timeout: 3) {
+                app.typeText("Faturayı öde")
+            }
             snap("\(prefix)-04-capture")
             app.swipeDown()
         }
